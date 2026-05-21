@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập · Cửa Thông Minh</title>
+    
+    <link rel="icon" type="image/png" href="assets/logo.png">
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* =========================================================
+           DESIGN TONE 2026: Modern Dark / Neon Accent (Đồng bộ)
+           ========================================================= */
+        :root {
+            --bg-main:      #0b101e;
+            --bg-card:      #151b2b;
+            --bg-hover:     #1e2538;
+            --border:       #2a3449;
+            --accent-cyan:  #00f2fe;
+            --accent-blue:  #4facfe;
+            --accent-green: #22c55e;
+            --accent-red:   #ef4444;
+            --text-main:    #f8fafc;
+            --text-dim:     #94a3b8;
+            
+            --font-sans:    'Times New Roman', Times, serif;
+            --font-mono:    'Times New Roman', Times, serif;
+            --shadow-card:  0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background: var(--bg-main); color: var(--text-main);
+            font-family: var(--font-sans); font-size: 16px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; padding: 20px; overflow-x: hidden;
+        }
+
+        /* ---- CONTAINER & BỐ CỤC ---- */
+        .wrap {
+            width: 100%; max-width: 480px; animation: fadeUp 0.6s ease both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .app-logo {
+            width: 90px; height: 90px; object-fit: contain; background: var(--bg-main);
+            border-radius: 50%; padding: 6px; margin-bottom: 16px;
+            border: 2px solid var(--accent-cyan); box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+        }
+        .header .label { 
+            font-size: 15px; letter-spacing: 2px; color: var(--text-dim); 
+            text-transform: uppercase; margin-bottom: 8px; font-weight: bold; 
+        }
+        .header h1 { 
+            font-size: 32px; font-weight: 800; color: var(--text-main); 
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* ---- PANEL CHÍNH ---- */
+        .panel {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 32px 30px;
+            box-shadow: var(--shadow-card);
+        }
+
+        /* ---- TAB BAR ---- */
+        .tabs {
+            display: flex; gap: 8px; background: var(--bg-main);
+            border-radius: 12px; padding: 6px; margin-bottom: 30px;
+            border: 1px solid var(--border);
+        }
+        .tab-btn {
+            flex: 1; padding: 12px; font-family: var(--font-sans); font-size: 16px; font-weight: bold;
+            background: transparent; border: none; border-radius: 8px; 
+            color: var(--text-dim); cursor: pointer; transition: all 0.3s ease;
+        }
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active { 
+            background: rgba(0, 242, 254, 0.1); color: var(--accent-cyan); 
+            box-shadow: inset 0 0 0 1px var(--accent-cyan);
+        }
+
+        /* ---- FORMS & INPUTS ---- */
+        .form-section { display: none; }
+        .form-section.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .field { margin-bottom: 20px; }
+        .field label { 
+            display: block; font-size: 16px; font-weight: bold; 
+            color: var(--text-main); margin-bottom: 8px; 
+        }
+        .field input, .field select {
+            width: 100%; padding: 14px 16px; background: var(--bg-main); 
+            border: 1px solid var(--border); border-radius: 12px; 
+            color: var(--text-main); font-family: var(--font-sans); font-size: 17px; 
+            outline: none; transition: all 0.3s; box-sizing: border-box;
+        }
+        .field input:focus, .field select:focus { 
+            border-color: var(--accent-cyan); 
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.2); 
+        }
+
+        /* Custom Dropdown (Select) */
+        select option { background: var(--bg-card); color: var(--text-main); }
+
+        .forgot-row { text-align: right; margin-top: -10px; margin-bottom: 24px; }
+        .btn-link { 
+            background: none; border: none; color: var(--accent-cyan); 
+            font-family: var(--font-sans); font-size: 15px; font-style: italic; 
+            cursor: pointer; padding: 0; transition: 0.2s;
+        }
+        .btn-link:hover { color: var(--accent-blue); text-decoration: underline; }
+
+        /* ---- BUTTONS ---- */
+        .btn-primary {
+            width: 100%; padding: 16px; font-family: var(--font-sans); font-size: 20px; font-weight: bold; 
+            color: #000; background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            border: none; border-radius: 12px; cursor: pointer; transition: all 0.2s ease;
+        }
+        .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 6px 18px rgba(0, 242, 254, 0.4); transform: translateY(-2px); }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* ---- STATUS MESSAGES ---- */
+        .msg { 
+            font-size: 16px; padding: 14px; border-radius: 10px; margin-top: 20px; 
+            display: none; font-weight: bold; text-align: center; font-family: var(--font-sans);
+        }
+        .msg.err  { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); color: #fca5a5; display: block; }
+        .msg.ok   { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--accent-green); color: #86efac; display: block; }
+        .msg.info { background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent-cyan); color: #93c5fd; display: block; }
+
+        /* ---- PASSWORD STRENGTH ---- */
+        .strength-bar { 
+            height: 6px; border-radius: 3px; background: var(--bg-main); 
+            border: 1px solid var(--border); margin-top: 10px; overflow: hidden; 
+        }
+        .strength-fill { height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s ease, background 0.3s ease; }
+
+        .divider { 
+            text-align: center; margin: 24px 0 20px 0; font-size: 15px; 
+            color: var(--accent-cyan); font-weight: bold; text-transform: uppercase; 
+            border-bottom: 1px dashed var(--border); padding-bottom: 8px;
+        }
+        
+        .footer { text-align: center; margin-top: 30px; font-size: 14px; color: var(--text-dim); }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+    <div class="header">
+        <img src="assets/logo.png" alt="Logo Hệ Thống" class="app-logo">
+        <div class="label">Hệ Thống Điều Khiển</div>
+        <h1>XÁC THỰC NGƯỜI DÙNG</h1>
+    </div>
+
+    <div class="panel">
+        
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-login"    onclick="switchTab('login')">ĐĂNG NHẬP</button>
+            <button class="tab-btn"        id="tab-register" onclick="switchTab('register')">ĐĂNG KÝ</button>
+            <button class="tab-btn"        id="tab-forgot"   onclick="switchTab('forgot')">QUÊN MK</button>
+        </div>
+
+        <div class="form-section active" id="sec-login">
+            <div class="field">
+                <label>Địa chỉ Email</label>
+                <input type="email" id="login-email" placeholder="Nhập email của bạn...">
+            </div>
+            <div class="field">
+                <label>Mật khẩu</label>
+                <input type="password" id="login-pass" placeholder="Nhập mật khẩu...">
+            </div>
+            <div class="forgot-row">
+                <button class="btn-link" onclick="switchTab('forgot')">Bạn quên mật khẩu?</button>
+            </div>
+            <button class="btn-primary" id="btn-login" onclick="doLogin()">ĐĂNG NHẬP</button>
+            <div class="msg" id="login-msg"></div>
+        </div>
+
+        <div class="form-section" id="sec-register">
+            <div class="field">
+                <label>Họ và Tên</label>
+                <input type="text" id="reg-name" placeholder="Ví dụ: Nguyễn Văn A">
+            </div>
+            
+            <div class="field">
+                <label>Địa chỉ Email</label>
+                <input type="email" id="reg-email" placeholder="user@example.com">
+            </div>
+            
+            <div class="field">
+                <label>Vai trò hệ thống</label>
+                <select id="reg-role">
+                    <option value="user" selected>Người dùng cơ bản (User)</option>
+                    <option value="child">Trẻ em (Child - Chỉ xem)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Mật khẩu</label>
+                <input type="password" id="reg-pass" placeholder="Tối thiểu 6 ký tự" oninput="checkStrength(this.value)">
+                <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+            </div>
+            
+            <div class="field">
+                <label>Câu hỏi bảo mật</label>
+                <select id="reg-question">
+                    <option value="">-- Chọn câu hỏi bảo mật --</option>
+                    <option value="pet">Tên thú cưng đầu tiên của bạn là gì?</option>
+                    <option value="school">Trường tiểu học bạn từng học tên là gì?</option>
+                    <option value="mother">Họ tên khai sinh của mẹ bạn là gì?</option>
+                    <option value="city">Thành phố nơi bạn sinh ra?</option>
+                    <option value="friend">Tên người bạn thân nhất thời thơ ấu?</option>
+                </select>
+            </div>
+            
+            <div class="field">
+                <label>Câu trả lời</label>
+                <input type="text" id="reg-answer" placeholder="Nhập câu trả lời bảo mật...">
+            </div>
+            
+            <button class="btn-primary" id="btn-register" onclick="doRegister()">TẠO TÀI KHOẢN</button>
+            <div class="msg" id="register-msg"></div>
+        </div>
+
+        <div class="form-section" id="sec-forgot">
+            <div id="forgot-step1">
+                <div class="field">
+                    <label>Email cần khôi phục</label>
+                    <input type="email" id="forgot-email" placeholder="Nhập email tài khoản...">
+                </div>
+                <button class="btn-primary" id="btn-forgot1" onclick="doForgotStep1()">TÌM TÀI KHOẢN</button>
+                <div class="msg" id="forgot-msg1"></div>
+            </div>
+            
+            <div id="forgot-step2" style="display:none;">
+                <div class="divider">BƯỚC 2: Xác Minh Danh Tính</div>
+                <div class="field">
+                    <label id="forgot-question-label">Câu hỏi bảo mật</label>
+                    <input type="text" id="forgot-answer" placeholder="Nhập câu trả lời của bạn...">
+                </div>
+                <button class="btn-primary" id="btn-forgot2" onclick="doForgotStep2()">XÁC MINH</button>
+                <div class="msg" id="forgot-msg2"></div>
+            </div>
+            
+            <div id="forgot-step3" style="display:none;">
+                <div class="divider">BƯỚC 3: Đặt Mật Khẩu Mới</div>
+                <div class="field">
+                    <label>Mật khẩu mới</label>
+                    <input type="password" id="forgot-newpass" placeholder="Tối thiểu 6 ký tự">
+                </div>
+                <div class="field">
+                    <label>Xác nhận mật khẩu</label>
+                    <input type="password" id="forgot-confirmpass" placeholder="Nhập lại mật khẩu mới">
+                </div>
+                <button class="btn-primary" id="btn-forgot3" onclick="doForgotStep3()">CẬP NHẬT MẬT KHẨU</button>
+                <div class="msg" id="forgot-msg3"></div>
+            </div>
+        </div>
+
+    </div>
+    
+    <div class="footer">Hệ Thống Cửa Thông Minh ESP32 &nbsp;·&nbsp; Bảo mật bởi Firebase</div>
+</div>
+
+<script src="js/firebase-config.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>
